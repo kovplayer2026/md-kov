@@ -65,11 +65,10 @@ static void build_bg_tile(u8* t, u8 col, u8 edge)
 }
 
 /* ================= 调色板 ================= */
-static const u16 palette[16] = {
-    0x0000, 0x0222, 0x0444, 0x0888, 0x0EEE, 0x0EEC,
-    0x0C62, 0x0820, 0x000E, 0x00AE, 0x0EE0, 0x00E0,
-    0x0E00, 0x0A00, 0x0AAA, 0x0FFF
-};
+#define PAL16 0x0000,0x0222,0x0444,0x0888,0x0EEE,0x0EEC,0x0C62,0x0820, \
+              0x000E,0x00AE,0x0EE0,0x00E0,0x0E00,0x0A00,0x0AAA,0x0FFF
+static const u16 paletteAll[64] = { PAL16, PAL16, PAL16, PAL16 };
+
 
 /* ================= 招式数据 ================= */
 typedef struct { u8 t, hs, he, cs, ce; s8 vx; u8 dmg, w, h, ox, oy; } Move;
@@ -507,9 +506,8 @@ int main(u16 hardreset)
 
     VDP_setScreenWidth256();
     VDP_setScreenHeight224();
-    VDP_setPalette(PAL0, palette);
-    VDP_setPalette(PAL2, palette);
-    VDP_setPalette(PAL3, palette);
+       PAL_setPalette(4, paletteAll);
+ 
 
     JOY_init();
 
