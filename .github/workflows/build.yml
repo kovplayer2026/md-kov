@@ -9,40 +9,24 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential make curl unzip python3
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential make curl unzip p7zip-full
 
       - name: Fetch SGDK
         run: |
-          python3 - <<'PY'
-          import json,urllib.request as u
-          d=json.load(u.urlopen(u.Request("https://api.github.com/repos/Stephane-D/SGDK/releases",headers={"User-Agent":"ci"})))
-          print("rel:",len(d))
-          url=None
-          for r in d:
-              print(r["tag_name"],[a["name"] for a in r["assets"]])
-              for a in r["assets"]:
-                  n=a["name"].lower()
-                  if n.endswith((".tar.gz",".tgz")) and "linux" in n:
-                      url=a["browser_download_url"]
-              if url: break
-          if not url:
-              for r in d:
-                  for a in r["assets"]:
-                      if a["name"].lower().endswith((".tar.gz",".tgz")):
-                          url=a["browser_download_url"]; break
-                  if url: break
-          print("PICKED:",url)
-          assert url
-          open("/tmp/u","w").write(url)
-          PY
-          curl -fL "$(cat /tmp/u)" -o /tmp/sgdk.tar.gz
+          curl -fL https://github.com/Stephane-D/SGDK/releases/download/v2.11/sgdk211.7z -o /tmp/sgdk.7z
+          7z x -y -o/tmp/sgdkx /tmp/sgdk.7z > /dev/null
+          ls -la /tmp/sgdkx
+          DIR=$(dirname "$(find /tmp/sgdkx -maxdepth 3 -name makefile.gen | head -1)")
+          echo "SGDK dir: $DIR"
           sudo mkdir -p /opt/sgdk
-          sudo tar xzf /tmp/sgdk.tar.gz -C /opt/sgdk --strip-components=1
+          sudo cp -r "$DIR"/. /opt/sgdk/
           ls /opt/sgdk
+          ls /opt/sgdk/bin | head
 
       - name: Build
         run: |
           export GDK=/opt/sgdk
+          export PATH=$GDK/bin:$PATH
           make -j4
           ls -l out/
 
