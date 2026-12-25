@@ -464,26 +464,27 @@ static void render_sat(void)
         Ent* e = &ents[i];
         if (!e->act) continue;
         u16 tile = (u16)(charTileBase(e->cid) + e->af * 4);
-        u16 attr = TILE_ATTR_FULL(e->team == 1 ? PAL3 : PAL2, FALSE, FALSE, e->face, 0);
-        VDP_setSpriteFull(slot, (s16)(e->x - camX), e->y, SP16, tile,
-                          (u16)((slot + 1) & 63), attr);
+        VDP_setSpriteFull(slot, (s16)(e->x - camX), e->y, SP16,
+                          TILE_ATTR_FULL(e->team == 1 ? PAL3 : PAL2, FALSE, FALSE, e->face, tile),
+                          (u8)((slot + 1) & 63));
         slot++;
     }
     for (u16 i = 0; i < FX_MAX && slot < 64; i++) {
         if (!fxs[i].act) continue;
-        u16 attr = TILE_ATTR_FULL(PAL3, FALSE, FALSE, FALSE, 0);
         VDP_setSpriteFull(slot, (s16)(fxs[i].x - camX), fxs[i].y, SP16,
-                          (u16)(FX_TILE_BASE + fxs[i].f * 4),
-                          (u16)((slot + 1) & 63), attr);
+                          TILE_ATTR_FULL(PAL3, FALSE, FALSE, FALSE,
+                                         (u16)(FX_TILE_BASE + fxs[i].f * 4)),
+                          (u8)((slot + 1) & 63));
         slot++;
     }
     for (u16 i = slot; i < 64; i++)
-        VDP_setSpriteFull(i, 0, -32, SP16, SPR_TILE_BASE, (u16)((i + 1) & 63), 0);
+        VDP_setSpriteFull(i, 0, -32, SP16,
+                          TILE_ATTR_FULL(PAL3, FALSE, FALSE, FALSE, SPR_TILE_BASE),
+                          (u8)((i + 1) & 63));
 
     VDP_updateSprites(64, DMA_QUEUE);
 }
 
-/* ================= 关卡切换 ================= */
 static void load_stage(u8 id)
 {
     stageId = id;
@@ -506,7 +507,8 @@ int main(u16 hardreset)
 
     VDP_setScreenWidth256();
     VDP_setScreenHeight224();
-       PAL_setPalette(4, paletteAll);
+          PAL_setPalette(4, paletteAll, DMA);
+
  
 
     JOY_init();
