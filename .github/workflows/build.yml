@@ -1,8 +1,6 @@
 name: build-md-rom
 
-on:
-  push:
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 
 jobs:
   build:
@@ -10,17 +8,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install toolchain
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential make curl unzip
+      - name: Install
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential make curl unzip python3
 
       - name: Fetch SGDK
         run: |
-          URL=$(curl -s https://api.github.com/repos/Stephane-D/SGDK/releases/latest \
-                | grep browser_download_url | grep -i linux | head -1 | cut -d '"' -f4)
-          echo "SGDK = $URL"
-          curl -sL "$URL" -o /tmp/sgdk.tar.gz
+          python3 - <<'PY'
+          import json,urllib.request as u
+          d=json.load(u.urlopen(u.Request("https://api.github.com/repos/Stephane-D/SGDK/releases",headers={"User-Agent":"ci"})))
+          print("rel:",len(d))
+          url=None
+          for r in d:
+              print(r["tag_name"],[a["name"] for a in r["assets"]])
+              for a in r["assets"]:
+                  n=a["name"].lower()
+                  if n.endswith((".tar.gz",".tgz")) and "linux" in n:
+                      url=a["browser_download_url"]
+              if url: break
+          if not url:
+              for r in d:
+                  for a in r["assets"]:
+                      if a["name"].lower().endswith((".tar.gz",".tgz")):
+                          url=a["browser_download_url"]; break
+                  if url: break
+          print("PICKED:",url)
+          assert url
+          open("/tmp/u","w").write(url)
+          PY
+          curl -fL "$(cat /tmp/u)" -o /tmp/sgdk.tar.gz
           sudo mkdir -p /opt/sgdk
           sudo tar xzf /tmp/sgdk.tar.gz -C /opt/sgdk --strip-components=1
           ls /opt/sgdk
@@ -31,7 +46,7 @@ jobs:
           make -j4
           ls -l out/
 
-      - name: Upload ROM
+      - name: Upload
         uses: actions/upload-artifact@v4
         with:
           name: md-kov-rom
