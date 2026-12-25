@@ -8,25 +8,37 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential make curl unzip p7zip-full
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential make curl unzip p7zip-full \
+            gcc-m68k-linux-gnu binutils-m68k-linux-gnu
 
       - name: Fetch SGDK
         run: |
           curl -fL https://github.com/Stephane-D/SGDK/releases/download/v2.11/sgdk211.7z -o /tmp/sgdk.7z
           7z x -y -o/tmp/sgdkx /tmp/sgdk.7z > /dev/null
-          ls -la /tmp/sgdkx
           DIR=$(dirname "$(find /tmp/sgdkx -maxdepth 3 -name makefile.gen | head -1)")
           echo "SGDK dir: $DIR"
           sudo mkdir -p /opt/sgdk
           sudo cp -r "$DIR"/. /opt/sgdk/
-          ls /opt/sgdk
-          ls /opt/sgdk/bin | head
+
+      - name: Toolchain links
+        run: |
+          sudo rm -rf /opt/sgdk/bin
+          sudo mkdir -p /opt/sgdk/bin
+          for t in gcc cpp as ld objcopy ar ranlib nm strip size objdump; do
+            if [ -x /usr/bin/m68k-linux-gnu-$t ]; then
+              sudo ln -sf /usr/bin/m68k-linux-gnu-$t /opt/sgdk/bin/m68k-elf-$t
+            fi
+          done
+          ls -l /opt/sgdk/bin
 
       - name: Build
         run: |
           export GDK=/opt/sgdk
-          export PATH=$GDK/bin:$PATH
+          export PATH=/opt/sgdk/bin:$PATH
+          m68k-elf-gcc --version
           make -j4
           ls -l out/
 
